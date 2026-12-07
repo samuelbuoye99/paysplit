@@ -12,11 +12,7 @@ from app.models.beneficiary import Beneficiary
 from app.models.savings import Savings
 from app.models.split_rule import SplitRule
 from app.models.user import User
-from app.schemas.split_rule import (
-    SplitRuleCreate,
-    SplitRuleResponse,
-    SplitRuleUpdate
-)
+from app.schemas.split_rule import SplitRuleCreate, SplitRuleResponse, SplitRuleUpdate
 from app.services.audit_service import audit
 
 router = APIRouter(prefix="/api/v1/split-rules", tags=["Split rules"])
@@ -89,12 +85,12 @@ def create_rule(
 
     try:
         db.flush()
-    except IntegrityError:
+    except IntegrityError as error:
         db.rollback()
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
             detail="You already have a rule with this name"
-        )
+        ) from error
 
     audit(
         db, "split_rule.created", user_id=current_user.id,
@@ -157,12 +153,12 @@ def update_rule(
 
     try:
         db.flush()
-    except IntegrityError:
+    except IntegrityError as error:
         db.rollback()
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
             detail="You already have a rule with this name"
-        )
+        ) from error
 
     audit(
         db, "split_rule.updated", user_id=current_user.id,

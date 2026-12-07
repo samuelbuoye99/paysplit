@@ -1,4 +1,4 @@
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -6,7 +6,6 @@ from sqlalchemy.orm import Session
 from app.models.user import User
 from app.models.virtual_account import VirtualAccount
 from app.models.webhook_event import WebhookEvent
-
 
 SUPPORTED_EVENTS = {
     "customeridentification.success",
@@ -62,7 +61,7 @@ def process_provider_event(
     # Ignore unsupported event types.
     if event_type not in SUPPORTED_EVENTS:
         event.processing_status = "ignored"
-        event.processed_at = datetime.now(timezone.utc)
+        event.processed_at = datetime.now(UTC)
         db.flush()
 
         return {
@@ -96,7 +95,7 @@ def process_provider_event(
             .with_for_update()
         )
 
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
 
     if account is None:
         event.processing_status = "unmatched"
@@ -203,10 +202,7 @@ def process_paystack_event(
     event_hash: str
 ) -> dict:
 
-    from app.services.payment_events import (
-        PAYMENT_EVENTS,
-        process_payment_event
-    )
+    from app.services.payment_events import PAYMENT_EVENTS, process_payment_event
 
     if payload.get("event") in PAYMENT_EVENTS:
         return process_payment_event(db, payload, event_hash)

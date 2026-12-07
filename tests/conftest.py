@@ -15,16 +15,14 @@ from sqlalchemy import create_engine, event
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
+import app.models as _models  # noqa: F401  (register all tables)
+from app.core.rate_limit import reset_rate_limits
 from app.database import Base, get_db
 from app.main import app as fastapi_app
 from app.models.kyc import KYC
-from app.models.user import User
 from app.models.virtual_account import VirtualAccount
-from app.core.rate_limit import reset_rate_limits
 from app.services import paystack_sync
 from app.services.paystack_client import PaystackAPIError
-
-import app.models as _models  # noqa: F401  (register all tables)
 
 
 class FakePaystack:
@@ -39,13 +37,16 @@ class FakePaystack:
     def list_banks(self):
         return [{"name": "Test Bank", "code": "058"}]
 
-    def resolve_account(self, account_number, bank_code):
+    # ``db=None`` keeps the same signature as the real and mock clients.
+    def resolve_account(self, account_number, bank_code, db=None):
         return {"account_name": f"Holder {account_number[-4:]}"}
 
-    def create_recipient(self, name, account_number, bank_code):
+    def create_recipient(self, name, account_number, bank_code, db=None):
         return {"recipient_code": f"RCP_{account_number}"}
 
-    def initiate_transfer(self, *, amount, recipient_code, reference, reason):
+    def initiate_transfer(
+        self, *, amount, recipient_code, reference, reason, db=None
+    ):
         self.initiate_calls.append(reference)
 
         if self.network_error_once:
@@ -71,7 +72,7 @@ class FakePaystack:
         }
         return {**self.transfers[reference], "reference": reference}
 
-    def verify_transfer(self, reference):
+    def verify_transfer(self, reference, db=None):
         if reference not in self.transfers:
             raise PaystackAPIError("Transfer not found", 404)
         return {**self.transfers[reference], "reference": reference}

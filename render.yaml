@@ -8,11 +8,21 @@ services:
       - key: ENVIRONMENT
         value: production
       - key: ENABLE_SCHEDULER
-        value: "false"       # free instances sleep; use the cron endpoint instead
+        value: "false"       # free instances sleep; use the cron endpoint
       - key: DATABASE_URL
         sync: false
       - key: JWT_SECRET_KEY
         generateValue: true
+      # Provider selection. Defaults below run the documented sandbox
+      # simulator, so the deployed API is fully demoable with no keys.
+      # For the real Paystack/ByteID sandboxes set these to
+      # paystack / paystack / bytid and fill in the two keys.
+      - key: PAYMENTS_PROVIDER
+        value: mock
+      - key: DVA_PROVIDER
+        value: mock
+      - key: KYC_PROVIDER
+        value: mock
       - key: PAYSTACK_SECRET_KEY
         sync: false
       - key: BYTID_API_KEY

@@ -1,6 +1,6 @@
 """Background jobs: run by APScheduler and by the protected cron endpoint."""
 import logging
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from sqlalchemy import select
 
@@ -10,13 +10,13 @@ from app.services import ledger_service as ledger
 from app.services.notification_service import clear_outbox, flush_outbox
 from app.services.payout_service import (
     dispatch_pending_transfers,
-    reconcile_processing_transfers
+    reconcile_processing_transfers,
 )
 from app.services.split_service import (
     SplitBlocked,
     SplitError,
     current_cycle_key,
-    run_split
+    run_split,
 )
 
 logger = logging.getLogger("paysplit.jobs")
@@ -45,7 +45,7 @@ def run_scheduled_splits(session_factory=None, now=None) -> dict:
     two workers, or a second call in the same cycle, can never double-run.
     """
     factory = session_factory or SessionLocal
-    now = now or datetime.now(timezone.utc)
+    now = now or datetime.now(UTC)
     cycle_key = current_cycle_key(now)
 
     summary = {"cycle": cycle_key, "processed": 0, "blocked": 0, "errors": 0}

@@ -1,4 +1,5 @@
 import uuid
+
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -6,12 +7,13 @@ from sqlalchemy.orm import Session
 from app.models.kyc import KYC
 from app.models.user import User
 from app.schemas.kyc import (
-    NINVerificationRequest,
+    BVNFaceMatchRequest,
     BVNVerificationRequest,
-    BVNFaceMatchRequest
+    NINVerificationRequest,
 )
-from app.services.bytid_client import BytidClient, BytidAPIError
-from app.services.notification_service import notify, flush_outbox
+from app.services.bytid_client import BytidAPIError
+from app.services.mock_kyc_provider import get_kyc_client
+from app.services.notification_service import flush_outbox, notify
 
 
 def _notify_kyc(db, user, label: str, status: str, overall: str | None = None):
@@ -112,7 +114,7 @@ async def verify_nin(
         "reference": reference
     }
 
-    client = BytidClient()
+    client = get_kyc_client()
 
     try:
         result = await client.request(
@@ -200,7 +202,7 @@ async def verify_bvn(
         "reference": reference
     }
 
-    client = BytidClient()
+    client = get_kyc_client()
 
     try:
         result = await client.request(
@@ -296,7 +298,7 @@ async def verify_bvn_face_match(
         "reference": reference
     }
 
-    client = BytidClient()
+    client = get_kyc_client()
 
     try:
         result = await client.request(
@@ -394,7 +396,7 @@ async def create_liveness_session(
 
     reference = f"paysplit-live-{uuid.uuid4().hex}"
 
-    client = BytidClient()
+    client = get_kyc_client()
 
     result = await client.request(
         "POST",
@@ -438,7 +440,7 @@ async def retrieve_liveness_result(
     if not record.liveness_reference:
         raise ValueError("No liveness session found")
 
-    client = BytidClient()
+    client = get_kyc_client()
 
     result = await client.request(
         "GET",

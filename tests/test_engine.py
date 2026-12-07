@@ -1,4 +1,4 @@
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from sqlalchemy import func, select
 
@@ -143,7 +143,7 @@ def test_scheduler_never_double_runs_a_cycle(client, Session, fake_paystack):
     pay_in(client, acc, 50_000 * NAIRA)       # arrives unverified: stays in collection
     acc.set_kyc()
 
-    now = datetime(2026, 12, 7, tzinfo=timezone.utc)
+    now = datetime(2026, 12, 7, tzinfo=UTC)
     first = jobs.run_scheduled_splits(now=now)
     second = jobs.run_scheduled_splits(now=now)
 
@@ -271,7 +271,7 @@ def test_statement_reconciles(client, Session, fake_paystack):
     acc, _ = setup_scenario(client, Session, fake_paystack)
     pay_in(client, acc, 600_000 * NAIRA)
 
-    today = datetime.now(timezone.utc).date().isoformat()
+    today = datetime.now(UTC).date().isoformat()
     s = acc.get("/api/v1/statements", params={"date_from": today, "date_to": today}).json()
 
     assert s["opening_balance"] + s["total_money_in"] - s["total_money_out"] == s["closing_balance"]

@@ -12,10 +12,7 @@ from app.models.split_run import SplitRun
 from app.models.transaction import Transaction
 from app.models.user import User
 from app.services import ledger_service as ledger
-from app.services.limits_service import (
-    get_tier,
-    remaining_daily_budget
-)
+from app.services.limits_service import get_tier, remaining_daily_budget
 from app.services.money import naira
 from app.services.notification_service import notify
 from app.services.split_math import RuleInput, SplitPlan, compute_split
@@ -93,12 +90,17 @@ def _build_rule_inputs(db: Session, user: User):
 
 
 def preview_split(db: Session, user: User, amount: int | None = None) -> dict:
-    """Dry run: what would happen, without writing anything."""
+    """Dry run: what would happen, without writing anything.
+
+    An explicit ``amount`` is hypothetical ("what if 600,000 arrived?"), so it
+    is not capped by today's collection balance; omitting it previews the
+    balance actually waiting to be split.
+    """
     available = ledger.balance(db, user.id, ledger.COLLECTION)
     total = available if amount is None else amount
 
-    if total < 0 or total > available:
-        raise SplitError("Amount exceeds collection balance")
+    if total < 0:
+        raise SplitError("Amount cannot be negative")
 
     inputs, invalid, by_id = _build_rule_inputs(db, user)
     plan = compute_split(

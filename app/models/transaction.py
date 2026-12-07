@@ -1,12 +1,12 @@
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from sqlalchemy import (
-    String,
-    Integer,
+    BigInteger,
+    CheckConstraint,
     DateTime,
     ForeignKey,
-    CheckConstraint,
+    String,
 )
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -24,7 +24,7 @@ class Transaction(Base):
         CheckConstraint(
             "transaction_type IN "
             "('salary_deposit', 'split_allocation', "
-            "'beneficiary_transfer', 'savings_deposit', 'refund')",
+            "'beneficiary_transfer', 'savings_deposit', 'withdrawal', 'refund')",
             name="ck_transaction_type"
         ),
         CheckConstraint(
@@ -72,8 +72,9 @@ class Transaction(Base):
         nullable=False
     )
 
+    # Kobo. BigInteger: 32 bits overflowed at ~21 million NGN.
     amount: Mapped[int] = mapped_column(
-        Integer,
+        BigInteger,
         nullable=False
     )
 
@@ -109,13 +110,13 @@ class Transaction(Base):
 
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
-        default=lambda: datetime.now(timezone.utc),
+        default=lambda: datetime.now(UTC),
         nullable=False
     )
 
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
-        default=lambda: datetime.now(timezone.utc),
-        onupdate=lambda: datetime.now(timezone.utc),
+        default=lambda: datetime.now(UTC),
+        onupdate=lambda: datetime.now(UTC),
         nullable=False
     )

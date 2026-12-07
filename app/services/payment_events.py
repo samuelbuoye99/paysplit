@@ -1,5 +1,6 @@
 """Paystack payment webhooks: pay-ins (charge.success) and transfer results."""
-from datetime import datetime, timezone
+import uuid
+from datetime import UTC, datetime
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -12,13 +13,7 @@ from app.services import ledger_service as ledger
 from app.services.money import naira
 from app.services.notification_service import notify
 from app.services.payout_service import apply_provider_status
-from app.services.split_service import (
-    SplitBlocked,
-    SplitError,
-    run_split
-)
-
-import uuid
+from app.services.split_service import SplitBlocked, SplitError, run_split
 
 PAYMENT_EVENTS = {
     "charge.success",
@@ -29,6 +24,11 @@ PAYMENT_EVENTS = {
 
 
 def _find_account(db: Session, data: dict) -> VirtualAccount | None:
+    """Find the collection account a pay-in belongs to.
+
+    Account numbers are unique, so the provider is not part of the lookup:
+    that keeps real Paystack pay-ins and simulated ones on the same path.
+    """
     customer = data.get("customer") or {}
     authorization = data.get("authorization") or {}
 
@@ -37,7 +37,6 @@ def _find_account(db: Session, data: dict) -> VirtualAccount | None:
     if receiver:
         account = db.scalar(
             select(VirtualAccount).where(
-                VirtualAccount.provider == "paystack",
                 VirtualAccount.account_number == str(receiver)
             )
         )
@@ -49,7 +48,6 @@ def _find_account(db: Session, data: dict) -> VirtualAccount | None:
     if code:
         return db.scalar(
             select(VirtualAccount).where(
-                VirtualAccount.provider == "paystack",
                 VirtualAccount.provider_customer_code == code
             )
         )
@@ -147,7 +145,9 @@ def _handle_transfer_event(db: Session, event_type: str, data: dict) -> str:
         select(Transaction)
         .where(
             Transaction.reference == reference,
-            Transaction.transaction_type == "beneficiary_transfer"
+            Transaction.transaction_type.in_(
+                ("beneficiary_transfer", "withdrawal")
+            )
         )
         .with_for_update()
     )
@@ -198,7 +198,7 @@ def process_payment_event(db: Session, payload: dict, event_hash: str) -> dict:
     event.processing_status = (
         "processed" if outcome in ("processed", "duplicate") else outcome
     )
-    event.processed_at = datetime.now(timezone.utc)
+    event.processed_at = datetime.now(UTC)
     db.flush()
 
     return {

@@ -5,11 +5,11 @@ Revises: 24b236b66599
 Create Date: 2026-12-06 20:17:00.041603
 
 """
-from typing import Sequence, Union
+from collections.abc import Sequence
+from typing import Union
 
-from alembic import op
 import sqlalchemy as sa
-
+from alembic import op
 
 # revision identifiers, used by Alembic.
 revision: str = '750a7e736c80'
@@ -28,7 +28,7 @@ def upgrade() -> None:
             sa.String(length=20),
             server_default="pending",
             nullable=False))
-    
+
     op.add_column(
         'kyc_records',
         sa.Column(

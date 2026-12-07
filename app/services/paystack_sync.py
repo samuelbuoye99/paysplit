@@ -56,14 +56,16 @@ class PaystackSyncClient:
             params={"country": "nigeria", "currency": "NGN", "perPage": 100}
         )
 
-    def resolve_account(self, account_number: str, bank_code: str):
+    def resolve_account(self, account_number: str, bank_code: str, db=None):
         return self._request(
             "GET",
             "/bank/resolve",
             params={"account_number": account_number, "bank_code": bank_code}
         )
 
-    def create_recipient(self, name: str, account_number: str, bank_code: str):
+    def create_recipient(
+        self, name: str, account_number: str, bank_code: str, db=None
+    ):
         return self._request(
             "POST",
             "/transferrecipient",
@@ -82,7 +84,8 @@ class PaystackSyncClient:
         amount: int,
         recipient_code: str,
         reference: str,
-        reason: str
+        reason: str,
+        db=None
     ):
         return self._request(
             "POST",
@@ -97,9 +100,19 @@ class PaystackSyncClient:
             }
         )
 
-    def verify_transfer(self, reference: str):
+    def verify_transfer(self, reference: str, db=None):
         return self._request("GET", f"/transfer/verify/{reference}")
 
 
 def get_paystack():
+    """The single switch for the money engine's payments client.
+
+    Tests monkeypatch this function, so every caller must resolve the client
+    through it rather than constructing one directly.
+    """
+    if settings.payments_provider.lower() == "mock":
+        from app.services.mock_payment_provider import MockPaystackClient
+
+        return MockPaystackClient()
+
     return PaystackSyncClient()

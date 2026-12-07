@@ -1,25 +1,24 @@
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
+from app.core.dependencies import get_current_user
 from app.database import get_db
 from app.models.user import User
 from app.schemas.kyc import (
+    BVNFaceMatchRequest,
+    BVNVerificationRequest,
     KYCResponse,
     NINVerificationRequest,
-    BVNVerificationRequest,
-    BVNFaceMatchRequest
 )
-from app.services.kyc_service import (
-    get_or_create_kyc_record,
-    verify_nin,
-    verify_bvn,
-    create_liveness_session,
-    retrieve_liveness_result,
-    verify_bvn_face_match
-)
-from app.core.dependencies import get_current_user
 from app.services.bytid_client import BytidAPIError
-
+from app.services.kyc_service import (
+    create_liveness_session,
+    get_or_create_kyc_record,
+    retrieve_liveness_result,
+    verify_bvn,
+    verify_bvn_face_match,
+    verify_nin,
+)
 
 router = APIRouter(
     prefix="/api/v1/kyc",
@@ -52,13 +51,13 @@ async def verify_my_nin(
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
             detail=str(error)
-        )
+        ) from error
 
     except BytidAPIError as error:
         raise HTTPException(
             status_code=status.HTTP_502_BAD_GATEWAY,
             detail="NIN verification provider request failed"
-        )
+        ) from error
 
 
 @router.post("/bvn/verify")
@@ -78,14 +77,14 @@ async def verify_my_bvn(
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
             detail=str(error)
-        )
+        ) from error
 
-    except BytidAPIError:
+    except BytidAPIError as error:
         raise HTTPException(
             status_code=status.HTTP_502_BAD_GATEWAY,
             detail="BVN verification provider request failed"
-        )
-    
+        ) from error
+
 @router.post("/liveness/session")
 async def start_liveness_verification(
     current_user: User = Depends(get_current_user),
@@ -101,13 +100,13 @@ async def start_liveness_verification(
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
             detail=str(error)
-        )
+        ) from error
 
-    except BytidAPIError:
+    except BytidAPIError as error:
         raise HTTPException(
             status_code=status.HTTP_502_BAD_GATEWAY,
             detail="Liveness session could not be created"
-        )
+        ) from error
 
 @router.get("/liveness/result")
 async def get_liveness_verification_result(
@@ -124,13 +123,13 @@ async def get_liveness_verification_result(
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
             detail=str(error)
-        )
+        ) from error
 
-    except BytidAPIError:
+    except BytidAPIError as error:
         raise HTTPException(
             status_code=status.HTTP_502_BAD_GATEWAY,
             detail="Could not retrieve liveness result"
-        )
+        ) from error
 
 
 @router.post("/bvn/face-match")
@@ -150,10 +149,10 @@ async def bvn_face_match(
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
             detail=str(error)
-        )
+        ) from error
 
-    except BytidAPIError:
+    except BytidAPIError as error:
         raise HTTPException(
             status_code=status.HTTP_502_BAD_GATEWAY,
             detail="BVN face matching provider request failed"
-        )
+        ) from error

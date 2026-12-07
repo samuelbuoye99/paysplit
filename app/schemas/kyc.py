@@ -4,7 +4,6 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field
 
-
 KYCStatus = Literal[
     "pending",
     "in_progress",

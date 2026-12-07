@@ -29,3 +29,19 @@ class SavingsResponse(BaseModel):
     status: str
     created_at: datetime
     updated_at: datetime
+
+
+class WithdrawalCreate(BaseModel):
+    """Withdraw the user's own money to a saved bank account."""
+
+    amount: int = Field(gt=0, description="Amount in kobo")
+
+    destination_beneficiary_id: UUID = Field(
+        description="A saved beneficiary holding the destination bank account"
+    )
+
+    savings_id: UUID | None = Field(
+        default=None,
+        description="Withdraw from this savings goal. Omit to withdraw the "
+                    "retained (available) balance."
+    )

@@ -1,0 +1,36 @@
+# Local Postgres + API. The API still uses the mock providers unless you pass
+# real keys in your shell, so `docker compose up` is a complete environment.
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: paysplit
+      POSTGRES_PASSWORD: paysplit
+      POSTGRES_DB: paysplit
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U paysplit"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  api:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://paysplit:paysplit@db:5432/paysplit
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY:-dev-only-change-me-dev-only-change-me}
+      ENVIRONMENT: ${ENVIRONMENT:-development}
+      PAYMENTS_PROVIDER: ${PAYMENTS_PROVIDER:-mock}
+      DVA_PROVIDER: ${DVA_PROVIDER:-mock}
+      KYC_PROVIDER: ${KYC_PROVIDER:-mock}
+      PAYSTACK_SECRET_KEY: ${PAYSTACK_SECRET_KEY:-}
+      BYTID_API_KEY: ${BYTID_API_KEY:-}
+      RESEND_API_KEY: ${RESEND_API_KEY:-}
+      INTERNAL_JOB_KEY: ${INTERNAL_JOB_KEY:-local-jobs-key}
+      APP_BASE_URL: ${APP_BASE_URL:-http://localhost:8000}
+    ports:
+      - "8000:8000"

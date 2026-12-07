@@ -1,5 +1,5 @@
 """KYC tiers and daily disbursement limits."""
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
@@ -39,16 +39,20 @@ def daily_limit(tier: int) -> int:
     return 0
 
 
+DISBURSING_TYPES = ("beneficiary_transfer", "withdrawal")
+
+
 def disbursed_today(db: Session, user: User) -> int:
-    """Beneficiary transfers created today that were not failed/reversed."""
-    start = datetime.now(timezone.utc).replace(
+    """Beneficiary transfers and withdrawals created today that were not
+    failed/reversed. Savings moves are internal and not counted."""
+    start = datetime.now(UTC).replace(
         hour=0, minute=0, second=0, microsecond=0
     )
 
     total = db.scalar(
         select(func.coalesce(func.sum(Transaction.amount), 0)).where(
             Transaction.user_id == user.id,
-            Transaction.transaction_type == "beneficiary_transfer",
+            Transaction.transaction_type.in_(DISBURSING_TYPES),
             Transaction.status.in_(("pending", "processing", "successful")),
             Transaction.created_at >= start
         )

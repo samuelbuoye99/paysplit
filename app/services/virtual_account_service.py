@@ -1,19 +1,15 @@
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.config import settings
-from app.models.user import User
 from app.models.kyc import KYC
+from app.models.user import User
 from app.models.virtual_account import VirtualAccount
 from app.schemas.virtual_account import VirtualAccountRequest
-from app.services.paystack_client import (
-    PaystackClient,
-    PaystackAPIError
-)
-
+from app.services.paystack_client import PaystackAPIError, PaystackClient
 
 CONSENT_VERSION = "1.0"
 
@@ -74,7 +70,7 @@ async def create_virtual_account(
         )
 
     # 5. Save consent and create pending account.
-    consent_time = datetime.now(timezone.utc)
+    consent_time = datetime.now(UTC)
 
     user.phone_number = request.phone_number
 
@@ -94,11 +90,11 @@ async def create_virtual_account(
         db.commit()
         db.refresh(account)
 
-    except IntegrityError:
+    except IntegrityError as error:
         db.rollback()
         raise ValueError(
             "A virtual account request or phone number already exists"
-        )
+        ) from error
 
     # 6. Mock provider: wait for simulated asynchronous assignment.
     if provider == "mock":

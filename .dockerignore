@@ -1,6 +1,13 @@
-venv
 .git
+.github
 .env
+venv
+.venv
 __pycache__
+*.py[cod]
+.pytest_cache
+.ruff_cache
+*.db
 tests
-node_modules
+docs
+docs

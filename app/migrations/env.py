@@ -2,8 +2,8 @@ from logging.config import fileConfig
 
 from alembic import context
 
+import app.models  # noqa: F401  (populates Base.metadata for autogenerate)
 from app.database import Base, engine
-import app.models
 
 config = context.config
 

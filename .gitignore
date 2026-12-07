@@ -8,3 +8,7 @@ __pycache__/
 .neon
 node_modules/
 .DS_Store
+*.db
+*.sqlite3
+.ruff_cache/
+.openapi-export.db

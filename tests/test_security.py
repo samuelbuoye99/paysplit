@@ -1,5 +1,3 @@
-import hashlib
-import hmac
 import json
 
 from tests.conftest import make_account, pay_in
@@ -67,6 +65,7 @@ def test_percentage_rules_cannot_exceed_100(client, Session, fake_paystack):
 
 def test_password_reset_is_single_use(client, Session, caplog, monkeypatch):
     import logging
+
     from app.config import settings
     monkeypatch.setattr(settings, "environment", "development")
     caplog.set_level(logging.INFO)
