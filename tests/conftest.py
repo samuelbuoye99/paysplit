@@ -255,3 +255,10 @@ def transfer_event(client, event, reference, code="TRF_1"):
         "event": event,
         "data": {"reference": reference, "transfer_code": code}
     })
+
+@pytest.fixture(autouse=True)
+def _never_send_real_email(monkeypatch):
+    """Tests must not depend on, or use, the keys in a local .env file."""
+    from app.config import settings
+
+    monkeypatch.setattr(settings, "resend_api_key", None)

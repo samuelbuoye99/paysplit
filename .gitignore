@@ -12,3 +12,5 @@ node_modules/
 *.sqlite3
 .ruff_cache/
 .openapi-export.db
+.env.*
+!.env.example

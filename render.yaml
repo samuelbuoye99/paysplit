@@ -18,11 +18,11 @@ services:
       # For the real Paystack/ByteID sandboxes set these to
       # paystack / paystack / bytid and fill in the two keys.
       - key: PAYMENTS_PROVIDER
-        value: mock
+        value: paystack
       - key: DVA_PROVIDER
-        value: mock
+        value: paystack
       - key: KYC_PROVIDER
-        value: mock
+        value: paystack
       - key: PAYSTACK_SECRET_KEY
         sync: false
       - key: BYTID_API_KEY
