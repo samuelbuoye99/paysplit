@@ -92,7 +92,9 @@ class Settings(BaseSettings):
 
     @model_validator(mode="after")
     def _check_configuration(self):
-        mock_secret = "mock-secret-not-for-production"
+        # 48 bytes: HS256 wants at least 32, and a warning in the log on every
+        # request would hide real ones. Still not a secret; production sets it.
+        mock_secret = "dev-only-not-for-production-change-me-0123456789"
 
         if self.jwt_secret_key is None:
             # A generated secret is fine for a local run but means tokens
