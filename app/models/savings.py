@@ -1,13 +1,13 @@
 import uuid
-from datetime import datetime, timezone, date
+from datetime import UTC, date, datetime
 
 from sqlalchemy import (
-    String,
-    Integer,
-    DateTime,
-    Date,
-    ForeignKey,
+    BigInteger,
     CheckConstraint,
+    Date,
+    DateTime,
+    ForeignKey,
+    String,
 )
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -53,12 +53,12 @@ class Savings(Base):
     )
 
     target_amount: Mapped[int] = mapped_column(
-        Integer,
+        BigInteger,
         nullable=False
     )
 
     current_amount: Mapped[int] = mapped_column(
-        Integer,
+        BigInteger,
         default=0,
         nullable=False
     )
@@ -76,13 +76,13 @@ class Savings(Base):
 
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
-        default=lambda: datetime.now(timezone.utc),
+        default=lambda: datetime.now(UTC),
         nullable=False
     )
 
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
-        default=lambda: datetime.now(timezone.utc),
-        onupdate=lambda: datetime.now(timezone.utc),
+        default=lambda: datetime.now(UTC),
+        onupdate=lambda: datetime.now(UTC),
         nullable=False
     )

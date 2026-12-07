@@ -1,12 +1,12 @@
 import uuid
-from datetime import datetime, timezone, timedelta
+from datetime import UTC, datetime, timedelta
 
 from sqlalchemy import (
-    String,
+    CheckConstraint,
     DateTime,
     ForeignKey,
+    String,
     UniqueConstraint,
-    CheckConstraint,
 )
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -67,12 +67,12 @@ class IdempotencyKey(Base):
 
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
-        default=lambda: datetime.now(timezone.utc),
+        default=lambda: datetime.now(UTC),
         nullable=False
     )
 
     expires_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
-        default=lambda: datetime.now(timezone.utc) + timedelta(hours=24),
+        default=lambda: datetime.now(UTC) + timedelta(hours=24),
         nullable=False
     )

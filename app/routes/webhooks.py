@@ -8,10 +8,9 @@ from sqlalchemy.orm import Session
 
 from app.config import settings
 from app.database import get_db
-from app.services.webhook_service import process_paystack_event
-from app.services.notification_service import clear_outbox, flush_outbox
 from app.services.jobs import dispatch_transfers_job
-
+from app.services.notification_service import clear_outbox, flush_outbox
+from app.services.webhook_service import process_paystack_event
 
 router = APIRouter(
     prefix="/api/v1/webhooks",
@@ -32,7 +31,7 @@ async def receive_paystack_webhook(
         ""
     )
 
-    secret = settings.paystack_secret_key.get_secret_value()
+    secret = settings.webhook_secret
 
     expected_signature = hmac.new(
         secret.encode("utf-8"),
@@ -54,11 +53,11 @@ async def receive_paystack_webhook(
 
     try:
         payload = json.loads(raw_body)
-    except (json.JSONDecodeError, UnicodeDecodeError):
+    except (json.JSONDecodeError, UnicodeDecodeError) as error:
         raise HTTPException(
             status_code=400,
             detail="Invalid webhook JSON"
-        )
+        ) from error
 
     if not isinstance(payload, dict):
         raise HTTPException(
@@ -92,10 +91,10 @@ async def receive_paystack_webhook(
 
         return result
 
-    except Exception:
+    except Exception as error:
         db.rollback()
         clear_outbox(db)
         raise HTTPException(
             status_code=500,
             detail="Webhook processing failed"
-        )
+        ) from error

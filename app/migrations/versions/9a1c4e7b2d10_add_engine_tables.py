@@ -3,10 +3,11 @@
 Revision ID: 9a1c4e7b2d10
 Revises: 5c8af1bd2448
 """
-from typing import Sequence, Union
+from collections.abc import Sequence
+from typing import Union
 
-from alembic import op
 import sqlalchemy as sa
+from alembic import op
 
 revision: str = "9a1c4e7b2d10"
 down_revision: Union[str, Sequence[str], None] = "5c8af1bd2448"

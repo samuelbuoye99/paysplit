@@ -1,15 +1,15 @@
 import hashlib
 import secrets
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.models.user import User
-from app.schemas.auth import UserRegister
 from app.config import settings
 from app.core.security import hash_password, verify_password
 from app.models.password_reset import PasswordResetToken
+from app.models.user import User
+from app.schemas.auth import UserRegister
 
 
 def register_user(db: Session, user_data: UserRegister) -> User:
@@ -82,7 +82,7 @@ def request_password_reset(db: Session, email: str) -> User | None:
     if user is None or not user.is_active:
         return None
 
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
 
     # Invalidate older unused tokens.
     for old in db.scalars(
@@ -123,7 +123,7 @@ def reset_password(db: Session, token: str, new_password: str) -> User:
         .with_for_update()
     )
 
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
 
     if record is None or record.used_at is not None:
         raise ValueError("Invalid or expired reset token")
@@ -131,7 +131,7 @@ def reset_password(db: Session, token: str, new_password: str) -> User:
     expires_at = record.expires_at
 
     if expires_at.tzinfo is None:
-        expires_at = expires_at.replace(tzinfo=timezone.utc)
+        expires_at = expires_at.replace(tzinfo=UTC)
 
     if expires_at < now:
         raise ValueError("Invalid or expired reset token")

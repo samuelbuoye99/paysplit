@@ -2,20 +2,12 @@
   "info": {
     "name": "PaySplit API",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
-    "description": "Run the folders in order. Amounts are integers in kobo. To simulate a salary pay-in use scripts/simulate_pay_in.py."
+    "description": "Run the folders in order. Amounts are integers in kobo (60000000 = 600,000 NGN).\n\nEverything runs with no provider account: the API defaults to the sandbox simulator (folder 7). Salary pay-ins, transfer outcomes and KYC are triggered from there, and each call takes the same code path as the real webhook.\n\nAuthentication: run 'Login (saves token)' once; the collection stores {{token}} and every request uses it."
   },
   "variable": [
     {
       "key": "base_url",
       "value": "http://127.0.0.1:8000"
-    },
-    {
-      "key": "access_token",
-      "value": ""
-    },
-    {
-      "key": "refresh_token",
-      "value": ""
     },
     {
       "key": "beneficiary_id",
@@ -30,7 +22,11 @@
       "value": ""
     },
     {
-      "key": "internal_job_key",
+      "key": "pay_in_reference",
+      "value": ""
+    },
+    {
+      "key": "transfer_reference",
       "value": ""
     }
   ],
@@ -804,6 +800,35 @@
               ]
             }
           }
+        },
+        {
+          "name": "Preview split for a hypothetical salary",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/splits/preview",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "splits",
+                "preview"
+              ]
+            },
+            "description": "amount is kobo and optional; with it you can preview before the money lands.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amount\": 60000000\n}"
+            }
+          }
         }
       ]
     },
@@ -996,11 +1021,232 @@
               ]
             }
           }
+        },
+        {
+          "name": "Withdraw from savings to your bank",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/withdrawals",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "withdrawals"
+              ]
+            },
+            "description": "Omit savings_id to withdraw the retained (available) balance instead. Counts towards the daily KYC transfer limit; a failure refunds automatically.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amount\": 5000000,\n  \"destination_beneficiary_id\": \"{{beneficiary_id}}\",\n  \"savings_id\": \"{{savings_id}}\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Withdraw from available balance",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/withdrawals",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "withdrawals"
+              ]
+            },
+            "description": "No savings_id: pays out money kept from previous splits.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amount\": 1000000,\n  \"destination_beneficiary_id\": \"{{beneficiary_id}}\"\n}"
+            }
+          }
         }
       ]
     },
     {
-      "name": "6. Operations",
+      "name": "7. Sandbox simulator",
+      "description": "Only available when PAYMENTS_PROVIDER/DVA_PROVIDER/KYC_PROVIDER=mock (the default). Each call runs the same code as the real webhook path.",
+      "item": [
+        {
+          "name": "Simulate salary pay-in (600,000 NGN)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/sandbox/pay-in",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "sandbox",
+                "pay-in"
+              ]
+            },
+            "description": "Triggers the split immediately; the payout sim then holds the transfers.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amount\": 60000000\n}"
+            }
+          }
+        },
+        {
+          "name": "Replay the same pay-in (must be a 409 no-op)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/sandbox/pay-in",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "sandbox",
+                "pay-in"
+              ]
+            },
+            "description": "Proves a duplicate delivery never moves money twice.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amount\": 60000000,\n  \"reference\": \"{{pay_in_reference}}\"\n}"
+            }
+          }
+        },
+        {
+          "name": "List simulated payouts",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/sandbox/payouts",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "sandbox",
+                "payouts"
+              ]
+            },
+            "description": "What the simulated bank was asked to pay."
+          }
+        },
+        {
+          "name": "Confirm a payout (success)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/sandbox/transfers/outcome",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "sandbox",
+                "transfers",
+                "outcome"
+              ]
+            },
+            "description": null,
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reference\": \"{{transfer_reference}}\",\n  \"outcome\": \"success\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Fail a payout (refunded once)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/sandbox/transfers/outcome",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "sandbox",
+                "transfers",
+                "outcome"
+              ]
+            },
+            "description": "Posts exactly one refund and notifies the user.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reference\": \"{{transfer_reference}}\",\n  \"outcome\": \"failed\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Simulate full KYC pass",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/sandbox/kyc/verify-all",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "sandbox",
+                "kyc",
+                "verify-all"
+              ]
+            },
+            "description": "Reviewer shortcut for tier 2. With a real KYC provider this 404s."
+          }
+        }
+      ]
+    },
+    {
+      "name": "8. Operations",
       "item": [
         {
           "name": "Run jobs (cron)",

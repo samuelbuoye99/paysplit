@@ -12,6 +12,7 @@
           "Health"
         ],
         "summary": "Health Check",
+        "description": "Liveness probe. Reports which providers are wired, never any keys.",
         "operationId": "health_check_health_get",
         "responses": {
           "200": {
@@ -1786,6 +1787,215 @@
         }
       }
     },
+    "/api/v1/withdrawals": {
+      "post": {
+        "tags": [
+          "Withdrawals"
+        ],
+        "summary": "Create Withdrawal",
+        "description": "Move money from your retained balance or a savings goal to your bank.\n\nThe debit is posted immediately and the payout is attempted after the\ncommit. If the bank rejects it, the money is returned to the same place\nautomatically and you are notified. Withdrawals count towards your daily\nKYC transfer limit.",
+        "operationId": "create_withdrawal_api_v1_withdrawals_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WithdrawalCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransactionResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/sandbox/pay-in": {
+      "post": {
+        "tags": [
+          "Sandbox simulation"
+        ],
+        "summary": "Simulate Salary Pay In",
+        "description": "Simulate salary landing in your collection account. Triggers the split.",
+        "operationId": "simulate_salary_pay_in_api_v1_sandbox_pay_in_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SimulatePayIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/sandbox/payouts": {
+      "get": {
+        "tags": [
+          "Sandbox simulation"
+        ],
+        "summary": "List Simulated Payouts",
+        "description": "Everything the simulated bank was asked to pay out.",
+        "operationId": "list_simulated_payouts_api_v1_sandbox_payouts_get",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 50,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/sandbox/transfers/outcome": {
+      "post": {
+        "tags": [
+          "Sandbox simulation"
+        ],
+        "summary": "Simulate Transfer Result",
+        "description": "Resolve a pending simulated payout as success or failed.\n\nUses the same handler as a ``transfer.success`` / ``transfer.failed``\nwebhook, so a failure posts exactly one refund and notifies the user.",
+        "operationId": "simulate_transfer_result_api_v1_sandbox_transfers_outcome_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SimulateTransfer"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/sandbox/kyc/verify-all": {
+      "post": {
+        "tags": [
+          "Sandbox simulation"
+        ],
+        "summary": "Simulate Kyc All Passed",
+        "description": "Only when ``KYC_PROVIDER=mock``: mark every KYC step verified.\n\nShortcut for reviewers so tier 2 limits can be demonstrated without\nwalking the NIN/BVN/liveness UI. With a real provider this 404s.",
+        "operationId": "simulate_kyc_all_passed_api_v1_sandbox_kyc_verify_all_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ]
+      }
+    },
     "/api/v1/notifications": {
       "get": {
         "tags": [
@@ -2598,6 +2808,55 @@
         "type": "object",
         "title": "SavingsUpdate"
       },
+      "SimulatePayIn": {
+        "properties": {
+          "amount": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Amount",
+            "description": "Amount in kobo"
+          },
+          "reference": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reference",
+            "description": "Reuse a previous reference to prove a replay is a no-op (the same protection a real webhook gets)."
+          }
+        },
+        "type": "object",
+        "required": [
+          "amount"
+        ],
+        "title": "SimulatePayIn"
+      },
+      "SimulateTransfer": {
+        "properties": {
+          "reference": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 4,
+            "title": "Reference"
+          },
+          "outcome": {
+            "type": "string",
+            "pattern": "^(success|failed)$",
+            "title": "Outcome"
+          }
+        },
+        "type": "object",
+        "required": [
+          "reference",
+          "outcome"
+        ],
+        "title": "SimulateTransfer"
+      },
       "SplitRuleCreate": {
         "properties": {
           "name": {
@@ -3264,6 +3523,42 @@
           "is_active"
         ],
         "title": "VirtualAccountResponse"
+      },
+      "WithdrawalCreate": {
+        "properties": {
+          "amount": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Amount",
+            "description": "Amount in kobo"
+          },
+          "destination_beneficiary_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Destination Beneficiary Id",
+            "description": "A saved beneficiary holding the destination bank account"
+          },
+          "savings_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Savings Id",
+            "description": "Withdraw from this savings goal. Omit to withdraw the retained (available) balance."
+          }
+        },
+        "type": "object",
+        "required": [
+          "amount",
+          "destination_beneficiary_id"
+        ],
+        "title": "WithdrawalCreate",
+        "description": "Withdraw the user's own money to a saved bank account."
       }
     },
     "securitySchemes": {

@@ -1,34 +1,30 @@
+from uuid import UUID
+
 import jwt
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 from fastapi.security import OAuth2PasswordRequestForm
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
-from uuid import UUID
 
-from app.database import get_db
-from app.schemas.auth import (
-    UserRegister,
-    UserResponse,
-    TokenResponse
-)
-from app.schemas.engine import PasswordForgot, PasswordReset, RefreshRequest
-from app.services.auth_service import (
-    register_user,
-    authenticate_user,
-    request_password_reset,
-    reset_password
-)
+from app.core.dependencies import get_current_user
+from app.core.rate_limit import rate_limit
 from app.core.security import (
     create_access_token,
     create_refresh_token,
-    decode_refresh_token
+    decode_refresh_token,
 )
-from app.core.dependencies import get_current_user
-from app.core.rate_limit import rate_limit
+from app.database import get_db
 from app.models.user import User
+from app.schemas.auth import TokenResponse, UserRegister, UserResponse
+from app.schemas.engine import PasswordForgot, PasswordReset, RefreshRequest
 from app.services.audit_service import audit
+from app.services.auth_service import (
+    authenticate_user,
+    register_user,
+    request_password_reset,
+    reset_password,
+)
 from app.services.notification_service import flush_outbox
-
 
 router = APIRouter(
     prefix="/api/v1/auth",
@@ -54,15 +50,15 @@ def register(
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
             detail=str(error)
-        )
+        ) from error
 
-    except IntegrityError:
+    except IntegrityError as error:
         db.rollback()
 
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
             detail="Email or phone number is already registered"
-        )
+        ) from error
 
     audit(db, "auth.registered", user_id=user.id, request=request)
     db.commit()
@@ -120,8 +116,8 @@ def refresh(
     try:
         payload = decode_refresh_token(data.refresh_token)
         user = db.get(User, UUID(payload["sub"]))
-    except (jwt.InvalidTokenError, KeyError, ValueError):
-        raise error
+    except (jwt.InvalidTokenError, KeyError, ValueError) as caught:
+        raise error from caught
 
     if user is None or not user.is_active:
         raise error
@@ -173,7 +169,7 @@ def reset_password_endpoint(
     try:
         user = reset_password(db, data.token, data.new_password)
     except ValueError as error:
-        raise HTTPException(status.HTTP_400_BAD_REQUEST, str(error))
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, str(error)) from error
 
     audit(db, "auth.password_reset", user_id=user.id, request=request)
     db.commit()

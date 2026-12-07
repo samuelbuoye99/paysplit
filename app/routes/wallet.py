@@ -1,9 +1,9 @@
 import csv
 import io
-from datetime import date, datetime, time, timezone
+from datetime import UTC, date, datetime, time
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.responses import Response
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
@@ -19,11 +19,7 @@ from app.models.user import User
 from app.schemas.ledger import LedgerEntryResponse
 from app.schemas.transaction import TransactionResponse
 from app.services import ledger_service as ledger
-from app.services.limits_service import (
-    daily_limit,
-    disbursed_today,
-    get_tier
-)
+from app.services.limits_service import daily_limit, disbursed_today, get_tier
 from app.services.money import naira
 
 router = APIRouter(prefix="/api/v1", tags=["Balances, history and statements"])
@@ -99,11 +95,11 @@ def list_transactions(
         base = base.where(Transaction.status == status_filter)
     if date_from:
         base = base.where(
-            Transaction.created_at >= datetime.combine(date_from, time.min, timezone.utc)
+            Transaction.created_at >= datetime.combine(date_from, time.min, UTC)
         )
     if date_to:
         base = base.where(
-            Transaction.created_at <= datetime.combine(date_to, time.max, timezone.utc)
+            Transaction.created_at <= datetime.combine(date_to, time.max, UTC)
         )
 
     total = db.scalar(select(func.count()).select_from(base.subquery()))
@@ -176,7 +172,9 @@ def receipt(
         "provider_reference": tx.provider_reference,
         "beneficiary": beneficiary,
         "savings_goal": savings_name,
-        "ledger_entries": [LedgerEntryResponse.model_validate(l) for l in lines]
+        "ledger_entries": [
+            LedgerEntryResponse.model_validate(entry) for entry in lines
+        ]
     }
 
 
@@ -211,8 +209,8 @@ def statement(
             422, "date_to is before date_from"
         )
 
-    start = datetime.combine(date_from, time.min, timezone.utc)
-    end = datetime.combine(date_to, time.max, timezone.utc)
+    start = datetime.combine(date_from, time.min, UTC)
+    end = datetime.combine(date_to, time.max, UTC)
 
     opening = _holdings_at(db, current_user.id, start)
 

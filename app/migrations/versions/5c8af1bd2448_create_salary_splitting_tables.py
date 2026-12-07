@@ -5,11 +5,11 @@ Revises: 0207227cbd53
 Create Date: 2026-12-07 07:58:29.127733
 
 """
-from typing import Sequence, Union
+from collections.abc import Sequence
+from typing import Union
 
-from alembic import op
 import sqlalchemy as sa
-
+from alembic import op
 
 # revision identifiers, used by Alembic.
 revision: str = '5c8af1bd2448'

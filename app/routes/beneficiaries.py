@@ -13,7 +13,7 @@ from app.models.user import User
 from app.schemas.beneficiary import (
     BeneficiaryCreate,
     BeneficiaryResponse,
-    BeneficiaryUpdate
+    BeneficiaryUpdate,
 )
 from app.services import paystack_sync
 from app.services.audit_service import audit
@@ -36,7 +36,7 @@ def list_banks(current_user: User = Depends(get_current_user)):
     try:
         banks = paystack_sync.get_paystack().list_banks()
     except PaystackAPIError as error:
-        raise _provider_error(error, "Could not load banks")
+        raise _provider_error(error, "Could not load banks") from error
 
     return [{"name": b["name"], "code": b["code"]} for b in banks]
 
@@ -69,13 +69,17 @@ def create_beneficiary(
     client = paystack_sync.get_paystack()
 
     try:
-        resolved = client.resolve_account(data.account_number, data.bank_code)
+        resolved = client.resolve_account(
+            data.account_number, data.bank_code, db=db
+        )
         account_name = resolved["account_name"]
         recipient = client.create_recipient(
-            account_name, data.account_number, data.bank_code
+            account_name, data.account_number, data.bank_code, db=db
         )
     except PaystackAPIError as error:
-        raise _provider_error(error, "Could not verify the bank account")
+        raise _provider_error(
+            error, "Could not verify the bank account"
+        ) from error
 
     bank_name = data.bank_code
 

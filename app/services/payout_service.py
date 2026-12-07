@@ -9,6 +9,11 @@ Safety rules:
     retry later.
   * Funds are taken out of COLLECTION when the split runs. A failed or
     reversed transfer posts a compensating 'refund' entry exactly once.
+
+Withdrawals (money the user takes back out of AVAILABLE or a savings goal)
+travel the same road: they are `withdrawal` transactions with the same
+reference discipline and the same exactly-once refund, except the money is
+credited back to the account it came from.
 """
 import logging
 import uuid
@@ -28,6 +33,7 @@ from app.services.paystack_client import PaystackAPIError
 logger = logging.getLogger("paysplit.payouts")
 
 _FINAL = {"failed", "reversed"}
+_OUTBOUND = ("beneficiary_transfer", "withdrawal")
 
 
 def _is_ambiguous(error: PaystackAPIError) -> bool:
@@ -38,6 +44,17 @@ def _is_duplicate(error: PaystackAPIError) -> bool:
     return "reference" in str(error).lower() and (
         "exist" in str(error).lower() or "duplicate" in str(error).lower()
     )
+
+
+def _refund_credit_for(tx: Transaction) -> str:
+    """Where a failed payout's money goes back to."""
+    if tx.transaction_type == "withdrawal":
+        return (
+            ledger.AVAILABLE if tx.savings_id is None
+            else ledger.savings_account(tx.savings_id)
+        )
+
+    return ledger.COLLECTION
 
 
 def mark_failed(
@@ -80,10 +97,23 @@ def mark_failed(
             transaction_id=refund.id,
             user_id=tx.user_id,
             debit=ledger.EXTERNAL,
-            credit=ledger.COLLECTION,
+            credit=_refund_credit_for(tx),
             amount=tx.amount,
             description=refund.description
         )
+
+        # A refunded savings withdrawal is money owed back to the goal.
+        if tx.transaction_type == "withdrawal" and tx.savings_id is not None:
+            from app.models.savings import Savings
+
+            goal = db.get(Savings, tx.savings_id)
+
+            if goal is not None:
+                goal.current_amount = min(
+                    goal.current_amount + tx.amount, goal.target_amount
+                )
+                if goal.current_amount >= goal.target_amount:
+                    goal.status = "completed"
 
     user = db.get(User, tx.user_id)
 
@@ -150,7 +180,7 @@ def dispatch_transfer(db: Session, tx_id, client=None) -> None:
     beneficiary = db.get(Beneficiary, tx.beneficiary_id)
 
     if beneficiary is None or not beneficiary.recipient_code:
-        mark_failed(db, tx, "beneficiary is not set up for transfers")
+        mark_failed(db, tx, "destination is not set up for transfers")
         return
 
     client = client or paystack_sync.get_paystack()
@@ -160,14 +190,15 @@ def dispatch_transfer(db: Session, tx_id, client=None) -> None:
             amount=tx.amount,
             recipient_code=beneficiary.recipient_code,
             reference=tx.reference,
-            reason=tx.description or "PaySplit transfer"
+            reason=tx.description or "PaySplit transfer",
+            db=db
         ) or {}
 
     except PaystackAPIError as error:
         if _is_ambiguous(error) or _is_duplicate(error):
             # Do not guess. Ask Paystack what happened to this reference.
             try:
-                data = client.verify_transfer(tx.reference) or {}
+                data = client.verify_transfer(tx.reference, db=db) or {}
             except PaystackAPIError:
                 logger.warning("Transfer %s left pending", tx.reference)
                 return
@@ -188,7 +219,7 @@ def dispatch_pending_transfers(db: Session, client=None) -> int:
     """Send every pending transfer, committing after each one."""
     ids = db.scalars(
         select(Transaction.id).where(
-            Transaction.transaction_type == "beneficiary_transfer",
+            Transaction.transaction_type.in_(_OUTBOUND),
             Transaction.status == "pending"
         )
     ).all()
@@ -214,7 +245,7 @@ def reconcile_processing_transfers(db: Session, client=None) -> int:
 
     transactions = db.scalars(
         select(Transaction).where(
-            Transaction.transaction_type == "beneficiary_transfer",
+            Transaction.transaction_type.in_(_OUTBOUND),
             Transaction.status == "processing"
         )
     ).all()
@@ -223,7 +254,7 @@ def reconcile_processing_transfers(db: Session, client=None) -> int:
 
     for tx in transactions:
         try:
-            data = client.verify_transfer(tx.reference) or {}
+            data = client.verify_transfer(tx.reference, db=db) or {}
             apply_provider_status(
                 db,
                 tx,

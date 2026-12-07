@@ -1,13 +1,13 @@
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from sqlalchemy import (
-    String,
-    Integer,
+    BigInteger,
+    CheckConstraint,
     DateTime,
     ForeignKey,
-    CheckConstraint,
     Index,
+    String,
 )
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -61,7 +61,7 @@ class LedgerEntry(Base):
     )
 
     amount: Mapped[int] = mapped_column(
-        Integer,
+        BigInteger,
         nullable=False
     )
 
@@ -78,6 +78,6 @@ class LedgerEntry(Base):
 
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
-        default=lambda: datetime.now(timezone.utc),
+        default=lambda: datetime.now(UTC),
         nullable=False
     )

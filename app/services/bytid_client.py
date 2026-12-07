@@ -1,7 +1,9 @@
+from typing import Any
+
 import httpx
 
 from app.config import settings
-from typing import Any
+
 
 class BytidAPIError(Exception):
     def __init__(
@@ -20,7 +22,13 @@ class BytidClient:
     BASE_URL = "https://api.bytid.com/v1"
 
     def __init__(self):
-        self.api_key = settings.bytid_api_key.get_secret_value()
+        # Only constructed when KYC_PROVIDER=bytid, where startup validation
+        # guarantees the key is present.
+        self.api_key = (
+            settings.bytid_api_key.get_secret_value()
+            if settings.bytid_api_key is not None
+            else ""
+        )
 
     async def request(
         self,

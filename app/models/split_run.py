@@ -1,13 +1,13 @@
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from sqlalchemy import (
-    String,
-    Integer,
+    BigInteger,
+    CheckConstraint,
     DateTime,
     ForeignKey,
+    String,
     UniqueConstraint,
-    CheckConstraint,
 )
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -67,14 +67,14 @@ class SplitRun(Base):
     )
 
     # All amounts in kobo. total = allocated + retained.
-    total_amount: Mapped[int] = mapped_column(Integer, nullable=False)
-    allocated_amount: Mapped[int] = mapped_column(Integer, nullable=False)
-    retained_amount: Mapped[int] = mapped_column(Integer, nullable=False)
+    total_amount: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    allocated_amount: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    retained_amount: Mapped[int] = mapped_column(BigInteger, nullable=False)
 
     notes: Mapped[str | None] = mapped_column(String(1000), nullable=True)
 
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
-        default=lambda: datetime.now(timezone.utc),
+        default=lambda: datetime.now(UTC),
         nullable=False
     )

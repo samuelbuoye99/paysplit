@@ -7,7 +7,7 @@ from fastapi import (
     Header,
     HTTPException,
     Request,
-    status
+    status,
 )
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
@@ -27,7 +27,7 @@ from app.services.split_service import (
     SplitBlocked,
     SplitError,
     preview_split,
-    run_split
+    run_split,
 )
 
 router = APIRouter(prefix="/api/v1/splits", tags=["Splits"])
@@ -43,7 +43,7 @@ def preview(
     try:
         return preview_split(db, current_user, data.amount)
     except SplitError as error:
-        raise HTTPException(422, str(error))
+        raise HTTPException(422, str(error)) from error
 
 
 @router.post("/run", response_model=SplitRunResponse)
@@ -86,12 +86,12 @@ def run_manually(
     except SplitBlocked as error:
         db.rollback()
         clear_outbox(db)
-        raise HTTPException(status.HTTP_403_FORBIDDEN, str(error))
+        raise HTTPException(status.HTTP_403_FORBIDDEN, str(error)) from error
 
     except SplitError as error:
         db.rollback()
         clear_outbox(db)
-        raise HTTPException(422, str(error))
+        raise HTTPException(422, str(error)) from error
 
     flush_outbox(db)
 

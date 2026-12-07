@@ -1,0 +1,14 @@
+# Focused on real mistakes, not style preferences.
+line-length = 88
+target-version = "py312"
+
+[lint]
+select = ["E", "F", "W", "I", "B", "UP"]
+ignore = [
+    "E501",   # long lines are handled by the formatter, not the linter
+    "B008",   # FastAPI's Depends() in defaults is the documented pattern
+    "UP007",  # Optional[X] stays readable next to SQLAlchemy 2 hints
+]
+
+[lint.isort]
+known-first-party = ["app", "tests", "scripts"]

@@ -1,9 +1,8 @@
 from sqlalchemy import create_engine
 from sqlalchemy.engine import make_url
-from sqlalchemy.orm import sessionmaker, DeclarativeBase
+from sqlalchemy.orm import DeclarativeBase, sessionmaker
 
 from app.config import settings
-
 
 # Get the database URL without exposing it
 database_url = make_url(
@@ -17,11 +16,15 @@ if database_url.drivername in ("postgres", "postgresql"):
     )
 
 
+_engine_options = {"pool_pre_ping": True}
+
+if database_url.get_backend_name() == "sqlite":
+    # Local demo / CI convenience: one file, no server to run.
+    _engine_options["connect_args"] = {"check_same_thread": False}
+
+
 # Create the database engine
-engine = create_engine(
-    database_url,
-    pool_pre_ping=True
-)
+engine = create_engine(database_url, **_engine_options)
 
 
 # Create database sessions

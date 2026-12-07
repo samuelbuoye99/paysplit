@@ -1,20 +1,16 @@
 from fastapi import APIRouter, Depends, HTTPException, status
-from sqlalchemy.orm import Session
 from sqlalchemy import select
+from sqlalchemy.orm import Session
 
-from app.models.virtual_account import VirtualAccount
-from app.schemas.virtual_account import VirtualAccountResponse
+from app.config import settings
+from app.core.dependencies import get_current_user
 from app.database import get_db
 from app.models.user import User
-from app.core.dependencies import get_current_user
-from app.schemas.virtual_account import VirtualAccountRequest
-from app.services.virtual_account_service import (
-    create_virtual_account
-)
-from app.services.paystack_client import PaystackAPIError
-from app.config import settings
+from app.models.virtual_account import VirtualAccount
+from app.schemas.virtual_account import VirtualAccountRequest, VirtualAccountResponse
 from app.services.mock_dva_provider import simulate_mock_assignment
-
+from app.services.paystack_client import PaystackAPIError
+from app.services.virtual_account_service import create_virtual_account
 
 router = APIRouter(
     prefix="/api/v1/virtual-accounts",
@@ -39,7 +35,7 @@ async def create_my_virtual_account(
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
             detail=str(error)
-        )
+        ) from error
 
     except PaystackAPIError as error:
         raise HTTPException(
@@ -49,7 +45,7 @@ async def create_my_virtual_account(
                 "provider_message": str(error),
                 "provider_status_code": error.status_code
             }
-        )
+        ) from error
 
 @router.get("/me", response_model=VirtualAccountResponse)
 def get_my_virtual_account(
@@ -120,7 +116,7 @@ def simulate_virtual_account(
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
             detail=str(error)
-        )
+        ) from error
 
     except Exception:
         db.rollback()

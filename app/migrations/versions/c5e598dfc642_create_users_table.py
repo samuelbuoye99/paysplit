@@ -1,15 +1,15 @@
 """create users table
 
 Revision ID: c5e598dfc642
-Revises: 
+Revises:
 Create Date: 2026-12-05 19:20:10.782235
 
 """
-from typing import Sequence, Union
+from collections.abc import Sequence
+from typing import Union
 
-from alembic import op
 import sqlalchemy as sa
-
+from alembic import op
 
 # revision identifiers, used by Alembic.
 revision: str = 'c5e598dfc642'

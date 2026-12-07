@@ -1,14 +1,18 @@
 
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import jwt
 from pwdlib import PasswordHash
 
 from app.config import settings
 
-
 # Initialize the recommended password hashing algorithm
 password_hash = PasswordHash.recommended()
+
+
+def _secret() -> str:
+    """The JWT signing key (validated to exist at startup)."""
+    return settings.jwt_secret_key.get_secret_value()
 
 
 # Hash a user's password
@@ -26,7 +30,7 @@ def verify_password(
 
 # Generate a JWT access token
 def create_access_token(subject: str) -> str:
-    expires_at = datetime.now(timezone.utc) + timedelta(
+    expires_at = datetime.now(UTC) + timedelta(
         minutes=settings.access_token_expire_minutes
     )
 
@@ -38,20 +42,20 @@ def create_access_token(subject: str) -> str:
 
     return jwt.encode(
         payload,
-        settings.jwt_secret_key.get_secret_value(),
+        _secret(),
         algorithm=settings.jwt_algorithm
     )
 
 
 # Generate a longer-lived refresh token
 def create_refresh_token(subject: str) -> str:
-    expires_at = datetime.now(timezone.utc) + timedelta(
+    expires_at = datetime.now(UTC) + timedelta(
         days=settings.refresh_token_expire_days
     )
 
     return jwt.encode(
         {"sub": subject, "exp": expires_at, "typ": "refresh"},
-        settings.jwt_secret_key.get_secret_value(),
+        _secret(),
         algorithm=settings.jwt_algorithm
     )
 
@@ -59,7 +63,7 @@ def create_refresh_token(subject: str) -> str:
 def _decode(token: str, expected_type: str) -> dict:
     payload = jwt.decode(
         token,
-        settings.jwt_secret_key.get_secret_value(),
+        _secret(),
         algorithms=[settings.jwt_algorithm]
     )
 
