@@ -69,6 +69,7 @@ def test_password_reset_is_single_use(client, Session, caplog, monkeypatch):
     import logging
     from app.config import settings
     monkeypatch.setattr(settings, "environment", "development")
+    monkeypatch.setattr(settings, "resend_api_key", None)
     caplog.set_level(logging.INFO)
     make_account(client, Session)
 

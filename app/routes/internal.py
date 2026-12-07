@@ -18,8 +18,10 @@ def run_jobs(x_internal_key: str = Header(default="")):
     """
     key = settings.internal_job_key
 
-    if key is None or not hmac.compare_digest(
-        x_internal_key, key.get_secret_value()
+    if (
+        key is None
+        or not key.get_secret_value()
+        or not hmac.compare_digest(x_internal_key, key.get_secret_value())
     ):
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Invalid key")
 

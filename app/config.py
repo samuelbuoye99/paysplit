@@ -1,8 +1,18 @@
-from pydantic import SecretStr
+from pydantic import SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
+    @field_validator(
+        "resend_api_key", "internal_job_key", "paystack_webhook_secret",
+        mode="before",
+    )
+    @classmethod
+    def blank_means_unset(cls, v):
+        if isinstance(v, str) and not v.strip():
+            return None
+        return v
+    
     model_config = SettingsConfigDict(
         env_file=".env",
         env_file_encoding="utf-8",
