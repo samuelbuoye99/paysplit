@@ -1,0 +1,25 @@
+services:
+  - type: web
+    name: paysplit-api
+    runtime: docker
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: ENVIRONMENT
+        value: production
+      - key: ENABLE_SCHEDULER
+        value: "false"       # free instances sleep; use the cron endpoint instead
+      - key: DATABASE_URL
+        sync: false
+      - key: JWT_SECRET_KEY
+        generateValue: true
+      - key: PAYSTACK_SECRET_KEY
+        sync: false
+      - key: BYTID_API_KEY
+        sync: false
+      - key: RESEND_API_KEY
+        sync: false
+      - key: INTERNAL_JOB_KEY
+        generateValue: true
+      - key: APP_BASE_URL
+        sync: false
